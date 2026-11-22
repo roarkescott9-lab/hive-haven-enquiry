@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en-ZA">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer"><title>Enquiry</title>
+<base target="_top">
+<style>
+*{box-sizing:border-box}
+:root{--ink:#2b2118;--cream:#fbf6ec;--sand:#f3e8d2;--honey:#e2a33a;--head:Georgia;--body:Arial}
+body{margin:0;color:var(--ink);background:var(--cream);font:16px/1.55 var(--body),sans-serif}
+header{background:var(--ink);color:var(--cream);border-bottom:4px solid var(--honey)}
+.brand{max-width:800px;margin:auto;padding:24px 36px;display:flex;align-items:center;gap:16px}
+.brand img{width:60px;height:60px;object-fit:contain;border-radius:8px;background:var(--cream)}
+.brand strong{display:block;font:700 1.55rem/1.2 var(--head),serif}.brand small{font-size:.89rem}
+main{max-width:800px;margin:clamp(18px,5vh,56px) auto;padding:0 24px 40px}
+article{background:white;border:1px solid var(--sand);border-radius:16px;box-shadow:0 8px 30px #3926110b;padding:clamp(20px,5vw,48px)}
+.step{display:flex;align-items:center;gap:16px;font-size:.85rem;font-weight:700}
+progress{appearance:none;flex:1;height:5px;border:0;background:var(--sand);border-radius:8px;overflow:hidden}
+progress::-webkit-progress-bar{background:var(--sand)}progress::-webkit-progress-value{background:var(--honey)}progress::-moz-progress-bar{background:var(--honey)}
+h1{font:700 clamp(1.85rem,4vw,2.65rem)/1.13 var(--head),serif;letter-spacing:-.035em;margin:26px 0 8px;text-wrap:balance}
+p{margin:0 0 18px}.field{display:block;border:0;padding:0;margin:20px 0;min-width:0}
+.field>label:not(.choice),.field legend{display:block;font-weight:700;margin-bottom:7px;padding:0}.optional{font-weight:400;font-size:.83rem}
+input,select,textarea,button{font:inherit;color:inherit}input:not([type=radio]):not([type=checkbox]),select,textarea{width:100%;padding:11px 13px;border:1px solid #887c6f;border-radius:7px;background:white}
+textarea{min-height:90px;resize:vertical}.choice{display:flex;align-items:center;gap:12px;cursor:pointer;border:1px solid #b3a798;border-radius:9px;min-height:50px;margin:7px 0;padding:10px 13px}
+.choice{font-weight:600}.choice input{margin:0}.field.service legend{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}.choice:hover,.choice:has(input:checked){background:var(--cream);border-color:var(--ink)}.choice input{width:19px;height:19px;accent-color:var(--ink);flex-shrink:0}
+nav{display:flex;justify-content:space-between;gap:12px;align-items:center;border-top:1px solid var(--sand);padding-top:19px;margin-top:24px}
+button,.chat{min-height:46px;padding:10px 22px;border:0;border-radius:8px;cursor:pointer;font-weight:700}
+button:disabled{cursor:wait;opacity:.65}#next,.chat{background:var(--ink);color:var(--cream);margin-left:auto}#back{background:var(--sand)}
+button:active:not(:disabled),.chat:active{transform:translateY(1px)}button:hover:not(:disabled),.chat:hover{box-shadow:inset 0 0 0 2px var(--honey)}:focus-visible{outline:3px solid var(--honey);outline-offset:3px}
+[hidden]{display:none!important}.trap{position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden}.error{color:#85291e;font-weight:bold}
+.privacy,.offer{background:var(--cream);border-left:4px solid var(--honey);padding:14px 18px;margin:20px 0}.chat{display:inline-block;text-decoration:none}a{color:inherit}
+@media(max-width:520px){main{padding:0 12px 24px}.brand{padding:16px 22px}.brand strong{font-size:1.3rem}article{padding:20px 16px}nav{padding-top:15px}.field{margin:16px 0}}
+</style>
+</head>
+<body>
+<header><div class="brand"><img id="logo" hidden alt=""><div><strong id="brand"></strong><small id="tag"></small></div></div></header>
+<main><article><div class="step" id="step" hidden><span id="position"></span><progress id="progress" max="4" value="1" aria-label="Enquiry progress"></progress></div>
+<h1 id="heading" tabindex="-1">Enquiry</h1><p id="intro" role="status">Loading the enquiry form…</p>
+<noscript>Please enable JavaScript to complete the enquiry form.</noscript>
+<button id="retry" type="button" hidden>Try again</button>
+<form id="form" hidden><div class="trap" aria-hidden="true"><label>Leave blank<input id="website" tabindex="-1" autocomplete="off"></label></div>
+<div id="fields"></div><p id="error" class="error" role="alert"></p>
+<nav><button type="button" id="back">Back</button><button id="next" type="submit">Next</button></nav></form>
+<section id="receipt" hidden aria-live="polite"></section></article></main>
+<script src="./config.js"></script>
+<script src="./transport.js"></script>
+<script>
+'use strict';
+let config;
+const el=id=>document.getElementById(id), node=(tag,text)=>{const n=document.createElement(tag);if(text)n.textContent=text;return n;};
+async function start() {
+  el('retry').hidden=true;
+  el('intro').textContent='Loading the enquiry form…';
+  try {
+    config=await loadEnquiryConfig();
+    ['ink','cream','sand','honey'].forEach((key,i)=>{if(config.colors[i])document.documentElement.style.setProperty('--'+key,config.colors[i]);});
+    const families=config.fonts.filter(Boolean);
+    if(families.length){
+      const link=node('link');link.rel='stylesheet';link.crossOrigin='anonymous';
+      link.href='https://fonts.googleapis.com/css2?'+[...new Set(families)].map(f=>'family='+encodeURIComponent(f)+':wght@400;700').join('&')+'&display=swap';
+      document.head.append(link);
+    }
+    config.fonts.forEach((f,i)=>{if(f)document.documentElement.style.setProperty(i?'--body':'--head','"'+f+'"');});
+    document.title=config.brand+' · Enquiry';
+    el('brand').textContent=config.brand;el('tag').textContent=config.tagline;
+    if(config.logo){el('logo').src=config.logo;el('logo').hidden=false;}
+    render(false);
+    el('step').hidden=false;el('form').hidden=false;
+  } catch (_) {
+    el('intro').textContent='We couldn’t load the enquiry form. Please try again.';
+    el('retry').hidden=false;
+  }
+}
+const data={},requestId=crypto.randomUUID();let step=0,busy=false;
+function visible(){
+  if(step===0)return config.fields.filter(f=>f.key==='service');
+  if(step===3)return config.fields.filter(f=>f.section==='details');
+  const branch=config.fields.filter(f=>f.section===data.service);
+  return branch.filter(f=>step===1 ? f.required : !f.required);
+}
+function field(f){
+  const grouped=f.type==='multi'||f.key==='service';
+  const box=node(grouped?'fieldset':'div');box.className=f.key==='service'?'field service':'field';
+  const label=node(grouped?'legend':'label',f.title);
+  if(!grouped)label.htmlFor=f.key;
+  if(!f.required && !f.title.toLowerCase().includes('optional'))label.append(node('span',' (optional)'));
+  box.append(label);
+  if(grouped){
+    f.options.forEach((option,i)=>{
+      const wrap=node('label'),input=node('input');wrap.className='choice';
+      input.type=f.type==='multi'?'checkbox':'radio';input.name=f.key;input.value=option;input.id=f.key+'-'+i;
+      input.checked=f.type==='multi'?(data[f.key]||[]).includes(option):data[f.key]===option;
+      if(f.required && f.type!=='multi')input.required=true;
+      input.onchange=()=>{data[f.key]=f.type==='multi'?[...box.querySelectorAll('input:checked')].map(x=>x.value):option;
+        box.querySelector('input').setCustomValidity('');};
+      wrap.append(input,node('span',option));box.append(wrap);
+    });
+  }else{
+    const input=node(f.type==='choice'?'select':f.type==='long'?'textarea':'input');
+    if(f.type==='choice'){input.add(new Option('Choose an option',''));f.options.forEach(o=>input.add(new Option(o,o)));}
+    else if(input.tagName==='INPUT') input.type=f.type;
+    input.id=f.key;input.name=f.key;input.required=f.required;input.maxLength=f.type==='long'?2000:200;
+    if(['name','phone','email'].includes(f.key))input.autocomplete=f.key==='phone'?'tel':f.key;
+    input.value=data[f.key]||'';input.oninput=()=>{data[f.key]=input.value;input.setCustomValidity('');};
+    box.append(input);
+  }
+  return box;
+}
+function render(focus){
+  el('fields').replaceChildren();el('error').textContent='';
+  el('heading').textContent=[config.title,data.service,'A few more details','Your details'][step];
+  el('intro').textContent=step===0?config.intro:step===2?'Add any details you would like us to know.':'';
+  el('intro').hidden=!el('intro').textContent;
+  el('position').textContent='Step '+(step+1)+' of 4';el('progress').value=step+1;
+  visible().forEach(f=>{
+    if(f.key==='contact'){
+      const p=node('div',config.privacy);p.className='privacy';
+      if(config.policy){const a=node('a','Privacy policy');a.href=config.policy;a.target='_blank';a.rel='noopener';p.append(' ',a);}
+      el('fields').append(p);
+    }
+    el('fields').append(field(f));
+  });
+  el('back').hidden=step===0;el('next').textContent=step===3?'Send enquiry':'Next';
+  if(focus){el('heading').focus({preventScroll:true});window.scrollTo(0,0);}
+}
+el('back').onclick=()=>{if(!busy && step){step--;render(true);}};
+function ready(){busy=false;el('back').disabled=false;el('next').disabled=false;el('next').textContent='Send enquiry';}
+function received(result){
+  ready();
+  if(result?.ok!==true || !result.confirmation){el('error').textContent=result?.error||'Could not confirm delivery. Please try again.';return;}
+  el('form').hidden=true;el('step').hidden=true;el('intro').hidden=true;
+  el('heading').textContent=config.thanks;el('heading').focus();
+  const receipt=el('receipt');receipt.hidden=false;
+  if(result.package){const p=node('p',result.package+(result.from?' · from '+result.from:''));p.className='offer';receipt.append(p);}
+  receipt.append(node('p',result.confirmation));
+  if(result.whatsapp){const a=node('a','Open WhatsApp');a.className='chat';a.href=result.whatsapp;a.target='_blank';a.rel='noopener';receipt.append(a);}
+}
+el('form').onsubmit=e=>{
+  e.preventDefault();if(busy)return;
+  for(const f of visible()){
+    let input=document.querySelector('[name="'+f.key+'"]');
+    if(f.required && (!data[f.key] || !String(data[f.key]).trim())) {
+      input.setCustomValidity(f.key==='contact' ? 'Please tick this so '+(config.owner || 'we')+' can reply to you.' : 'Please complete this field.');
+    }
+    if(f.key==='phone'&&!/^(?:0[1-9]\d{8}|\+?27[1-9]\d{8})$/.test((data.phone||'').replace(/[\s()-]/g,'')))input.setCustomValidity('Enter a South African WhatsApp number, starting with 0 or +27.');
+    if(!input.reportValidity())return;
+  }
+  if(step<3){step++;render(true);return;}
+  const active=config.fields.filter(f=>['service','details',data.service].includes(f.section));
+  const answers=Object.fromEntries(active.filter(f=>data[f.key]!==undefined).map(f=>[f.key,data[f.key]]));
+  busy=true;el('error').textContent='';el('next').disabled=true;el('back').disabled=true;el('next').textContent='Sending…';
+  sendEnquiry({id:requestId,website:el('website').value,answers}).then(received).catch(()=>received(null));
+};
+el('retry').onclick=start;
+start();
+</script></body></html>
