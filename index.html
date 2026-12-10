@@ -66,7 +66,12 @@ async function start() {
     if(config.logo){el('logo').src=config.logo;el('logo').hidden=false;}
     render(false);
     el('step').hidden=false;el('form').hidden=false;
-  } catch (_) {
+  } catch (err) {
+    if(err && err.paused){
+      el('intro').textContent=err.message;
+      if(err.whatsapp){const a=node('a','Message us on WhatsApp');a.href=err.whatsapp;a.target='_blank';a.rel='noopener';el('intro').append(' ',a);}
+      return;
+    }
     el('intro').textContent='We couldn’t load the enquiry form. Please try again.';
     el('retry').hidden=false;
   }
